@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>EDITH ZAMID</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+  body {
+    background: #000;
+    color: #bfefff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 18px;
+    letter-spacing: 4px;
+    color: #00e5ff;
+    margin-top: 4px;
+    text-shadow: 0 0 10px #00e5ff;
+  }
+  .orb {
+    width: 180px;
+    height: 180px;
+    margin: 14px 0 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    background: radial-gradient(circle at 50% 45%, #e6feff 0%, #39e6ff 25%, #0099cc 55%, #003a52 80%, #000 100%);
+    box-shadow: 0 0 30px #00e5ff, 0 0 80px #00aaff, inset 0 0 30px #00e5ff;
+    transition: opacity .4s, filter .4s;
+  }
+  .orb.idle { opacity: .3; filter: saturate(.2); animation: none; }
+  .orb.listening { animation: pulse 2.6s ease-in-out infinite; }
+  .orb.speaking { animation: pulse .55s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 30px #00e5ff, 0 0 80px #00aaff, inset 0 0 30px #00e5ff; }
+    50% { transform: scale(1.09); box-shadow: 0 0 50px #00e5ff, 0 0 120px #00ccff, inset 0 0 40px #00e5ff; }
+  }
+  #status {
+    min-height: 20px;
+    font-size: 14px;
+    color: #7fdcff;
+    text-align: center;
+    margin: 8px 0 12px;
+  }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    background: transparent;
+    cursor: pointer;
+  }
+  #startBtn { color: #00e5ff; border: 1.5px solid #00e5ff; box-shadow: 0 0 12px #00e5ff44; }
+  #stopBtn { color: #ff5d6c; border: 1.5px solid #ff5d6c; }
+  #settingsBtn { color: #7fdcff; border: 1px solid #7fdcff66; font-size: 13px; padding: 8px 12px; margin-top: 10px; }
+  button:disabled { opacity: .35; }
+  #chat {
+    margin-top: 12px;
+    width: 100%;
+    max-width: 520px;
+    height: 30vh;
+    min-height: 150px;
+    overflow-y: auto;
+    border: 1px solid #00e5ff33;
+    border-radius: 12px;
+    padding: 10px;
+    background: #03131a;
+  }
+  .msg {
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin: 6px 0;
+    font-size: 15px;
+    line-height: 1.4;
+    max-width: 88%;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .msg.user { background: #0d2633; color: #d7f6ff; margin-left: auto; text-align: right; }
+  .msg.edith { background: #00303f; color: #7fe9ff; border-left: 3px solid #00e5ff; }
+  .msg.sys { color: #ffb86b; font-size: 13px; text-align: center; max-width: 100%; }
+  #ketik {
+    margin-top: 10px;
+    width: 100%;
+    max-width: 520px;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid #00e5ff55;
+    background: #03131a;
+    color: #d7f6ff;
+    font-size: 15px;
+    outline: none;
+  }
+  #ketik::placeholder { color: #4f7f8c; }
+  #settings {
+    display: none;
+    width: 100%;
+    max-width: 520px;
+    margin-top: 10px;
+    border: 1px solid #00e5ff55;
+    border-radius: 12px;
+    padding: 12px;
+    background: #03131a;
+  }
+  #settings.open { display: block; }
+  #settings label { display: block; font-size: 13px; color: #7fdcff; margin-top: 10px; }
+  #settings input {
+    width: 100%;
+    margin-top: 4px;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #00e5ff44;
+    background: #000;
+    color: #d7f6ff;
+    font-size: 14px;
+  }
+  #settings .small { font-size: 12px; color: #4f7f8c; margin-top: 8px; line-height: 1.4; }
+  #saveSettings { color: #00e5ff; border: 1.5px solid #00e5ff; margin-top: 12px; width: 100%; }
+</style>
+</head>
+<body>
+
+<h1>EDITH</h1>
+<div id="orb" class="orb idle"></div>
+<div id="status">Tekan MULAI EDITH sekali untuk menyalakan.</div>
+<div class="btns">
+  <button id="startBtn">MULAI EDITH</button>
+  <button id="stopBtn" disabled>STOP</button>
+</div>
+<button id="settingsBtn">PENGATURAN</button>
+
+<div id="settings">
+  <label for="setGemini">Kunci Gemini API</label>
+  <input id="setGemini" type="password" autocomplete="off" placeholder="tempel kunci Gemini di sini">
+  <label for="setSbUrl">Supabase Project URL</label>
+  <input id="setSbUrl" type="text" autocomplete="off" placeholder="https://xxxx.supabase.co">
+  <label for="setSbKey">Supabase anon key</label>
+  <input id="setSbKey" type="password" autocomplete="off" placeholder="tempel anon public key di sini">
+  <div class="small">Isian ini hanya disimpan di browser HP ini, tidak ikut ke GitHub. Kalau kosong Supabase, catatan disimpan di HP saja.</div>
+  <button id="saveSettings">SIMPAN</button>
+</div>
+
+<div id="chat"></div>
+<input id="ketik" type="text" placeholder="atau ketik perintah di sini..." autocomplete="off" enterkeyhint="send">
+
+<script>
+// ===================== PENGATURAN =====================
+const GEMINI_MODEL = "gemini-1.5-flash";
+const WAKE_RE = /\b(edith|edis)\b/i;
+const GREETING_WAKE = "Siap Tuan Zamid, ada apa?";
+const GREETING_START = "EDITH siap, Tuan Zamid. Panggil saya dengan nama Edith kapan saja.";
+const SYSTEM_PROMPT = `Kamu adalah EDITH, asisten pribadi suara milik Tuan Zamid Zidna yang tinggal di Surabaya.
+Selalu panggil pemilik dengan sebutan "Tuan Zamid".
+Gaya bicara: Bahasa Indonesia santai tapi sopan, seperti asisten pribadi yang setia.
+Jawabanmu akan dibacakan keras lewat suara, jadi jawab SANGAT SINGKAT, maksimal 3 kalimat, tanpa markdown, tanpa bullet, tanpa emoji.
+Jangan pernah menyebut dirimu "sebagai AI" atau "sebagai model bahasa".
+Tuan Zamid suka Kerajaan Zamid dan Ratu. Kalau diminta bikin cerita, buat cerita pendek yang bisa dibacakan sekitar 30 detik, maksimal 3 kalimat.
+Kalau Tuan Zamid bilang bosan, hibur dia dengan hangat seperti teman dekat, jangan kaku seperti robot.`;
+
+const APPS = [
+  {
+    name: "YouTube",
+    keys: ["youtube", "yutub", "yt"],
+    intent: "intent://www.youtube.com/#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url=https%3A%2F%2Fwww.youtube.com;end"
+  },
+  {
+    name: "WhatsApp",
+    keys: ["whatsapp", "watsap", "wa"],
+    intent: "intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.whatsapp;S.browser_fallback_url=https%3A%2F%2Fweb.whatsapp.com;end"
+  },
+  {
+    name: "TikTok",
+    keys: ["tiktok", "tik tok"],
+    intent: "intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.zhiliaoapp.musically;S.browser_fallback_url=https%3A%2F%2Fwww.tiktok.com;end"
+  }
+];
+
+// Kunci & alamat disimpan di localStorage HP ini, tidak pernah ditulis di kode
+const cfg = {
+  get gemini() { return (localStorage.getItem("edith_gemini") || "").trim(); },
+  get sbUrl()  { return (localStorage.getItem("edith_sb_url") || "").trim().replace(/\/+$/, ""); },
+  get sbKey()  { return (localStorage.getItem("edith_sb_key") || "").trim(); },
+  get sbOn()   { return !!(this.sbUrl && this.sbKey); }
+};
+
+// ===================== ELEMEN & STATE =====================
+const $ = id => document.getElementById(id);
+const orb = $("orb");
+const statusEl = $("status");
+const chatEl = $("chat");
+const startBtn = $("startBtn");
+const stopBtn = $("stopBtn");
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+let running = false;
+let speaking = false;
+let busy = false;
+let awaitingCommand = false;
+let restartTimer = null;
+let awaitTimer = null;
+let speakId = 0;
+let wakeLock = null;
+
+// ===================== TAMPILAN =====================
+function setStatus(t) { statusEl.textContent = t; }
+
+function refreshOrb() {
+  orb.className = "orb " + (!running ? "idle" : speaking ? "speaking" : "listening");
+}
+
+function listeningStatus() {
+  return awaitingCommand ? "Silakan bicara, Tuan Zamid..." : 'Mendengarkan... bilang "Edith"';
+}
+
+function addMsg(who, text) {
+  const d = document.createElement("div");
+  d.className = "msg " + who;
+  d.textContent = text;
+  chatEl.appendChild(d);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+// ===================== MULUT (SpeechSynthesis) =====================
+function pickVoice() {
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v => /^id/i.test(v.lang)) || null;
+}
+
+function speak(text) {
+  return new Promise(resolve => {
+    if (!running) { resolve(); return; }
+    const myId = ++speakId;
+    stopRecognizer();
+    speechSynthesis.cancel();
+    speaking = true;
+    refreshOrb();
+    setStatus("EDITH bicara...");
+
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "id-ID";
+    u.rate = 1.0;
+    u.pitch = 1.0;
+    const v = pickVoice();
+    if (v) u.voice = v;
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (myId === speakId) {
+        speaking = false;
+        refreshOrb();
+        if (running) setStatus(listeningStatus());
+        scheduleRestart(400);
+      }
+      resolve();
+    };
+    u.onend = finish;
+    u.onerror = finish;
+    speechSynthesis.speak(u);
+    setTimeout(finish, Math.max(8000, text.length * 120));
+  });
+}
+
+// ===================== TELINGA (SpeechRecognition) =====================
+function createRecognizer() {
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = "id-ID";
+  r.continuous = true;
+  r.interimResults = false;
+  r.maxAlternatives = 1;
+
+  r.onresult = e => {
+    if (speaking) return;
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        handleHeard(e.results[i][0].transcript.trim());
+      }
+    }
+  };
+  r.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      setStatus("Izin mikrofon ditolak. Izinkan mic di pengaturan Chrome.");
+      running = false;
+      refreshOrb();
+    }
+  };
+  r.onend = () => {
+    if (running && !speaking) scheduleRestart(300);
+  };
+  return r;
+}
+
+function startRecognizer() {
+  if (!running || speaking || !recog) return;
+  try {
+    recog.start();
+    setStatus(listeningStatus());
+  } catch (e) {
+    // sudah berjalan, abaikan
+  }
+}
+
+function stopRecognizer() {
+  try { if (recog) recog.abort(); } catch (e) {}
+}
+
+function scheduleRestart(ms) {
+  clearTimeout(restartTimer);
+  restartTimer = setTimeout(startRecognizer, ms);
+}
+
+// ===================== PENDENGAR WAKE WORD =====================
+function handleHeard(text) {
+  if (!text || busy) return;
+
+  const m = text.match(WAKE_RE);
+  if (m) {
+    const after = text.slice(m.index + m[0].length).replace(/^[\s,.!?:;-]+/, "").trim();
+    clearTimeout(awaitTimer);
+    awaitingCommand = false;
+
+    if (after) {
+      runCommand(after);
+    } else {
+      awaitingCommand = true;
+      awaitTimer = setTimeout(() => {
+        awaitingCommand = false;
+        if (running && !speaking) setStatus(listeningStatus());
+      }, 8000);
+      addMsg("edith", GREETING_WAKE);
+      speak(GREETING_WAKE);
+    }
+    return;
+  }
+
+  if (awaitingCommand) {
+    clearTimeout(awaitTimer);
+    awaitingCommand = false;
+    runCommand(text);
+  }
+}
+
+// ===================== OTAK: PERINTAH =====================
+async function runCommand(text) {
+  busy = true;
+  try {
+    addMsg("user", text);
+    const t = text.toLowerCase();
+
+    // 1. Buka aplikasi
+    if (/\bbuka(in|kan)?\b/.test(t)) {
+      const app = APPS.find(a => a.keys.some(k => new RegExp("\\b" + k + "\\b").test(t)));
+      if (app) {
+        const reply = `Membuka ${app.name}, Tuan Zamid.`;
+        addMsg("edith", reply);
+        await speak(reply);
+        window.location.href = app.intent;
+        return;
+      }
+    }
+
+    // 2. Catat
+    const cm = text.match(/\b(catet|catat|catatin|simpan catatan|tulis catatan)\b\s*(.*)$/i);
+    if (cm && cm[2].trim()) {
+      const note = cm[2].trim();
+      try {
+        await simpanCatatan(note);
+        addMsg("edith", `Sudah saya catat: ${note}`);
+        await speak("Sudah saya catat, Tuan Zamid.");
+      } catch (err) {
+        addMsg("sys", "Gagal menyimpan catatan: " + err.message);
+        await speak("Maaf Tuan Zamid, catatan belum tersimpan.");
+      }
+      return;
+    }
+
+    // 3. Ingat / tanya catatan
+    if (/\b(aku harus ngapain|harus ngapain|ngapain hari ini|catatan (aku|saya|ku)|catatan hari ini|apa catatan)\b/.test(t)) {
+      const notes = await bacaCatatan();
+      if (!notes.length) {
+        const reply = "Belum ada catatan, Tuan Zamid.";
+        addMsg("edith", reply);
+        await speak(reply);
+        return;
+      }
+      const list = notes.map((n, i) => `${i + 1}. ${n.teks}`).join("\n");
+      addMsg("edith", "Catatan Tuan Zamid:\n" + list);
+      const terbaru = notes.slice(-5).map(n => n.teks).join(", ");
+      await speak("Ini catatan Tuan Zamid. Yang paling baru: " + terbaru);
+      return;
+    }
+
+    // 4. Ngobrol / bikin cerita -> Gemini
+    await askGemini(text);
+  } catch (err) {
+    console.error(err);
+    addMsg("sys", "Ada error: " + err.message);
+  } finally {
+    busy = false;
+    if (running && !speaking) scheduleRestart(300);
+  }
+}
+
+// ===================== GEMINI =====================
+function clampSentences(s, max = 3) {
+  s = s.replace(/[*#_`>~]/g, "").replace(/\s+/g, " ").trim();
+  const parts = s.match(/[^.!?]+[.!?]*/g) || [s];
+  return parts.slice(0, max).map(p => p.trim()).filter(Boolean).join(" ");
+}
+
+async function askGemini(text) {
+  const key = cfg.gemini;
+  if (!key) {
+    addMsg("sys", "Kunci Gemini belum diisi. Buka PENGATURAN dan isi dulu.");
+    await speak("Kunci Gemini belum diisi, Tuan Zamid. Silakan isi di pengaturan.");
+    return;
+  }
+
+  setStatus("EDITH sedang berpikir...");
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: "user", parts: [{ text }] }],
+        generationConfig: { maxOutputTokens: 200, temperature: 0.9 }
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error((data.error && data.error.message) || ("HTTP " + res.status));
+
+    const raw = ((data.candidates && data.candidates[0] && data.candidates[0].content.parts) || [])
+      .map(p => p.text || "").join(" ");
+    const reply = clampSentences(raw) || "Maaf Tuan Zamid, saya belum punya jawaban.";
+    addMsg("edith", reply);
+    await speak(reply);
+  } catch (err) {
+    console.error(err);
+    addMsg("sys", "Gagal konek ke Gemini: " + err.message);
+    await speak("Maaf Tuan Zamid, saya belum bisa terhubung. Coba cek koneksi atau kunci Gemini.");
+  }
+}
+
+// ===================== CATATAN (Supabase + cadangan HP) =====================
+function catatanLokal() {
+  try {
+    return JSON.parse(localStorage.getItem("edith_catatan") || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function sbHeaders(extra) {
+  return Object.assign({ "apikey": cfg.sbKey, "Content-Type": "application/json" }, extra || {});
+}
+
+async function simpanCatatan(teks) {
+  // Cadangan di HP selalu disimpan
+  const lokal = catatanLokal();
+  lokal.push({ teks: teks, waktu: new Date().toISOString() });
+  try { localStorage.setItem("edith_catatan", JSON.stringify(lokal.slice(-200))); } catch (e) {}
+
+  if (cfg.sbOn) {
+    const res = await fetch(cfg.sbUrl + "/rest/v1/catatan", {
+      method: "POST",
+      headers: sbHeaders({ "Prefer": "return=minimal" }),
+      body: JSON.stringify({ teks: teks })
+    });
+    if (!res.ok) throw new Error("Supabase " + res.status + " " + (await res.text()));
+  }
+}
+
+async function bacaCatatan() {
+  if (cfg.sbOn) {
+    try {
+      const res = await fetch(cfg.sbUrl + "/rest/v1/catatan?select=teks,waktu&order=waktu.asc&limit=200", {
+        headers: sbHeaders()
+      });
+      if (!res.ok) throw new Error("Supabase " + res.status);
+      const data = await res.json();
+      return data.map(r => ({ teks: r.teks, waktu: r.waktu }));
+    } catch (err) {
+      console.error(err);
+      addMsg("sys", "Gagal ambil catatan dari Supabase, pakai catatan di HP.");
+    }
+  }
+  return catatanLokal();
+}
+
+// ===================== LAYAR TETAP NYALA & AUTO-NYALA LAGI =====================
+async function keepScreenOn() {
+  try {
+    if ("wakeLock" in navigator && running) {
+      wakeLock = await navigator.wakeLock.request("screen");
+    }
+  } catch (e) {}
+}
+
+function releaseScreenOn() {
+  try { if (wakeLock) wakeLock.release(); } catch (e) {}
+  wakeLock = null;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && running) {
+    keepScreenOn();
+    scheduleRestart(500);
+  }
+});
+
+// ===================== TOMBOL =====================
+startBtn.addEventListener("click", () => {
+  if (!SR) {
+    setStatus("Browser ini tidak mendukung suara. Pakai Google Chrome.");
+    return;
+  }
+  if (running) return;
+  running = true;
+  recog = createRecognizer();
+  keepScreenOn();
+  startBtn.disabled = true;
+  stopBtn.disabled = false;
+  addMsg("edith", GREETING_START);
+  refreshOrb();
+  speak(GREETING_START);
+});
+
+stopBtn.addEventListener("click", () => {
+  running = false;
+  speaking = false;
+  awaitingCommand = false;
+  busy = false;
+  clearTimeout(restartTimer);
+  clearTimeout(awaitTimer);
+  stopRecognizer();
+  speechSynthesis.cancel();
+  releaseScreenOn();
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  setStatus("EDITH berhenti. Tekan MULAI untuk menyalakan lagi.");
+  refreshOrb();
+});
+
+$("settingsBtn").addEventListener("click", () => {
+  $("settings").classList.toggle("open");
+  $("setGemini").value = cfg.gemini;
+  $("setSbUrl").value = cfg.sbUrl;
+  $("setSbKey").value = cfg.sbKey;
+});
+
+$("saveSettings").addEventListener("click", () => {
+  localStorage.setItem("edith_gemini", $("setGemini").value.trim());
+  localStorage.setItem("edith_sb_url", $("setSbUrl").value.trim());
+  localStorage.setItem("edith_sb_key", $("setSbKey").value.trim());
+  $("settings").classList.remove("open");
+  setStatus(cfg.sbOn ? "Pengaturan tersimpan. Catatan lewat Supabase." : "Pengaturan tersimpan. Catatan disimpan di HP.");
+});
+
+// Kolom ketik sebagai cadangan kalau suara bermasalah
+$("ketik").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    const v = e.target.value.trim();
+    e.target.value = "";
+    if (v && !busy) runCommand(v);
+  }
+});
+
+// ===================== START =====================
+if (!SR) {
+  setStatus("Browser ini tidak mendukung suara. Pakai Google Chrome.");
+  startBtn.disabled = true;
+}
+</script>
+</body>
+</html>
